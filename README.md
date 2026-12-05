@@ -2,6 +2,12 @@
 
 A simple, responsive Notes Web App built using Python and Flask, containerized with Docker.
 
+## 🌐 Live Application
+
+**Try the application:** [Add your deployed application URL here]
+
+Anyone can access and use the Notes application directly through a web browser. No need to install Python, Docker Desktop, or download the source code.
+
 ## Features
 - Clean and responsive notes dashboard.
 - Create and view notes.
@@ -11,13 +17,16 @@ A simple, responsive Notes Web App built using Python and Flask, containerized w
 - In-memory note storage.
 
 ## Tech Stack
-Python · Flask · HTML · CSS · JavaScript · Docker
+Python · Flask · HTML · CSS · JavaScript · Docker · Git · GitHub
 
 ## Run Locally
 
 **Prerequisites:** Python 3 and pip.
 
 ```bash
+git clone https://github.com/Sajshi24/notes-app-docker.git
+cd notes-app-docker
+
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -65,8 +74,10 @@ docker stop notes-container
 | POST | `/notes` | Create a note |
 | GET | `/health` | Health check |
 
-**Note:** Notes are stored in memory and are not permanently saved.
+**Note:** Notes are stored in memory and are not permanently saved. They may be lost when the application restarts.
 
 ---
 
 Built as part of the **SkillMe DevOps Internship – Week 1**.
+
+**GitHub Repository:** https://github.com/Sajshi24/notes-app-docker
