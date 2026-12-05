@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Notes</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background-color: #f4f6f9;
+      color: #2d3748;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      background-color: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 1.5rem 2rem;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #1a202c;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      margin-top: 0.4rem;
+      color: #718096;
+      font-size: 0.95rem;
+    }
+
+    /* ── Main content area ── */
+    main {
+      flex: 1;
+      max-width: 860px;
+      width: 100%;
+      margin: 2.5rem auto;
+      padding: 0 1.5rem;
+    }
+
+    /* ── Notes grid ── */
+    #notes-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    /* ── Individual note card ── */
+    .note-card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .note-card:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .note-card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #2d3748;
+      margin-bottom: 0.5rem;
+    }
+
+    .note-card p {
+      font-size: 0.9rem;
+      color: #718096;
+      line-height: 1.6;
+    }
+
+    .note-card .note-id {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #4a5568;
+      background-color: #edf2f7;
+      border-radius: 999px;
+      padding: 0.15rem 0.55rem;
+      margin-bottom: 0.6rem;
+    }
+
+    /* ── Empty / error state ── */
+    .state-message {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #a0aec0;
+      font-size: 0.95rem;
+    }
+
+    .state-message span {
+      display: block;
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 1.25rem 1rem;
+      font-size: 0.8rem;
+      color: #a0aec0;
+      border-top: 1px solid #e2e8f0;
+      background-color: #ffffff;
+    }
+
+    /* ── Responsive tweak for small screens ── */
+    @media (max-width: 480px) {
+      header h1 { font-size: 1.5rem; }
+      #notes-container { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Page header -->
+  <header>
+    <h1>📝 My Notes</h1>
+    <p>A simple notes app built with Python &amp; Flask.</p>
+  </header>
+
+  <!-- Notes cards are injected here by JavaScript -->
+  <main>
+    <div id="notes-container">
+      <div class="state-message">
+        <span>⏳</span>
+        Loading notes…
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    Beginner Flask &amp; Docker learning project &mdash; built with ❤️ and Python
+  </footer>
+
+  <script>
+    // Fetch notes from the backend /notes endpoint and render them as cards
+    async function loadNotes() {
+      const container = document.getElementById("notes-container");
+
+      try {
+        const response = await fetch("/notes");
+
+        // Handle unexpected HTTP errors
+        if (!response.ok) {
+          throw new Error(`Server returned status ${response.status}`);
+        }
+
+        const notes = await response.json();
+
+        // Clear the loading placeholder
+        container.innerHTML = "";
+
+        if (notes.length === 0) {
+          // Empty state — no notes yet
+          container.innerHTML = `
+            <div class="state-message">
+              <span>🗒️</span>
+              No notes yet. Add some from the backend!
+            </div>`;
+          return;
+        }
+
+        // Render one card per note
+        notes.forEach(function (note) {
+          const card = document.createElement("article");
+          card.className = "note-card";
+          card.innerHTML = `
+            <span class="note-id">#${note.id}</span>
+            <h2>${escapeHtml(note.title)}</h2>
+            <p>${escapeHtml(note.content)}</p>`;
+          container.appendChild(card);
+        });
+
+      } catch (error) {
+        // Show a friendly error message if something goes wrong
+        container.innerHTML = `
+          <div class="state-message">
+            <span>⚠️</span>
+            Could not load notes. Make sure the Flask server is running.<br/>
+            <small style="color:#e53e3e;">${error.message}</small>
+          </div>`;
+      }
+    }
+
+    // Simple HTML escape to prevent XSS from note content
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+
+    // Load notes when the page is ready
+    document.addEventListener("DOMContentLoaded", loadNotes);
+  </script>
+
+</body>
+</html>
