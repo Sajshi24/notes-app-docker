@@ -1,31 +1,21 @@
-# Notes App – Dockerized Flask Application
+# My Notes – Dockerized Flask Application
 
-A simple Notes Web App built using Python and Flask, containerized with Docker.
+A simple, responsive Notes Web App built using Python and Flask, containerized with Docker.
 
 ## Features
-- View and create notes.
+- Clean and responsive notes dashboard.
+- Create and view notes.
+- Dedicated note editor.
 - REST API using Flask.
 - Health check endpoint.
 - In-memory note storage.
-- Docker containerization.
 
 ## Tech Stack
 Python · Flask · HTML · CSS · JavaScript · Docker
 
-## Project Structure
-
-```text
-notes-app-docker/
-├── app.py
-├── requirements.txt
-├── Dockerfile
-├── .dockerignore
-├── .gitignore
-└── templates/
-    └── index.html
-```
-
 ## Run Locally
+
+**Prerequisites:** Python 3 and pip.
 
 ```bash
 python -m venv .venv
@@ -38,25 +28,29 @@ Open: http://localhost:8000
 
 ## Run with Docker
 
-**Build the image:**
+**Prerequisite:** Docker Engine (Docker Desktop on Windows/macOS or Docker Engine on Linux).
+
+Build the image:
 
 ```bash
 docker build -t devdeploy .
 ```
 
-**Run the container:**
+Run the container:
 
 ```bash
 docker run -d --name notes-container -p 8000:8000 devdeploy
 ```
 
-**View logs:**
+Open: http://localhost:8000
+
+View logs:
 
 ```bash
 docker logs notes-container
 ```
 
-**Stop the container:**
+Stop the container:
 
 ```bash
 docker stop notes-container
@@ -66,8 +60,8 @@ docker stop notes-container
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/` | Homepage |
-| GET | `/notes` | Get all notes |
+| GET | `/` | Notes homepage |
+| GET | `/notes` | Retrieve all notes |
 | POST | `/notes` | Create a note |
 | GET | `/health` | Health check |
 
