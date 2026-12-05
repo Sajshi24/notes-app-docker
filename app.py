@@ -1,4 +1,4 @@
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify, request
 
 app = Flask(__name__)
 
@@ -28,10 +28,38 @@ def index():
     return render_template("index.html")
 
 
-@app.route("/notes")
+@app.route("/notes", methods=["GET"])
 def get_notes():
     """Return all notes as a JSON response."""
     return jsonify(notes)
+
+
+@app.route("/notes", methods=["POST"])
+def create_note():
+    """Create a new note from JSON input and store it in memory."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    title = data.get("title")
+    content = data.get("content")
+
+    if not isinstance(title, str) or not title.strip():
+        return jsonify({"error": "Note title is required and cannot be empty."}), 400
+
+    if not isinstance(content, str) or not content.strip():
+        return jsonify({"error": "Note content is required and cannot be empty."}), 400
+
+    # Generate a unique incremental ID based on existing notes
+    next_id = max((note["id"] for note in notes), default=0) + 1
+    new_note = {
+        "id": next_id,
+        "title": title.strip(),
+        "content": content.strip()
+    }
+    notes.append(new_note)
+
+    return jsonify(new_note), 201
 
 
 @app.route("/health")

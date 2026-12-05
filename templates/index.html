@@ -82,6 +82,8 @@
       font-size: 0.9rem;
       color: #718096;
       line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
     .note-card .note-id {
@@ -93,6 +95,110 @@
       border-radius: 999px;
       padding: 0.15rem 0.55rem;
       margin-bottom: 0.6rem;
+    }
+
+    /* ── Note creation form ── */
+    .form-card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .form-card h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #1a202c;
+      margin-bottom: 1rem;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 0.35rem;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: #2d3748;
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e0;
+      border-radius: 6px;
+      padding: 0.6rem 0.75rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #3182ce;
+      background-color: #ffffff;
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 84px;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background-color: #2b6cb0;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 0.6rem 1.25rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: #2c5282;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .feedback {
+      font-size: 0.875rem;
+      padding: 0.55rem 0.85rem;
+      border-radius: 6px;
+      margin-top: 0.9rem;
+      display: none;
+    }
+
+    .feedback.success {
+      display: block;
+      background-color: #f0fff4;
+      color: #276749;
+      border: 1px solid #9ae6b4;
+    }
+
+    .feedback.error {
+      display: block;
+      background-color: #fff5f5;
+      color: #c53030;
+      border: 1px solid #feb2b2;
     }
 
     /* ── Empty / error state ── */
@@ -135,8 +241,36 @@
     <p>A simple notes app built with Python &amp; Flask.</p>
   </header>
 
-  <!-- Notes cards are injected here by JavaScript -->
+  <!-- Main content: note creation form + note cards -->
   <main>
+    <section class="form-card" aria-labelledby="form-heading">
+      <h2 id="form-heading">Add a New Note</h2>
+      <form id="note-form" novalidate>
+        <div class="form-group">
+          <label for="note-title">Title</label>
+          <input
+            type="text"
+            id="note-title"
+            name="title"
+            placeholder="Enter a note title..."
+          />
+        </div>
+        <div class="form-group">
+          <label for="note-content">Content</label>
+          <textarea
+            id="note-content"
+            name="content"
+            rows="3"
+            placeholder="Write your note here..."
+          ></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" id="add-note-btn" class="btn-primary">Add Note</button>
+        </div>
+        <div id="form-feedback" class="feedback" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+
     <div id="notes-container">
       <div class="state-message">
         <span>⏳</span>
@@ -151,6 +285,24 @@
   </footer>
 
   <script>
+    // Build a single note card element
+    function createNoteCard(note) {
+      const card = document.createElement("article");
+      card.className = "note-card";
+      card.innerHTML = `
+        <span class="note-id">#${escapeHtml(String(note.id))}</span>
+        <h2>${escapeHtml(note.title)}</h2>
+        <p>${escapeHtml(note.content)}</p>`;
+      return card;
+    }
+
+    // Show a success or error message below the form
+    function showFeedback(message, type) {
+      const feedback = document.getElementById("form-feedback");
+      feedback.textContent = message;
+      feedback.className = `feedback ${type}`;
+    }
+
     // Fetch notes from the backend /notes endpoint and render them as cards
     async function loadNotes() {
       const container = document.getElementById("notes-container");
@@ -173,20 +325,14 @@
           container.innerHTML = `
             <div class="state-message">
               <span>🗒️</span>
-              No notes yet. Add some from the backend!
+              No notes yet. Use the form above to add your first note!
             </div>`;
           return;
         }
 
         // Render one card per note
         notes.forEach(function (note) {
-          const card = document.createElement("article");
-          card.className = "note-card";
-          card.innerHTML = `
-            <span class="note-id">#${note.id}</span>
-            <h2>${escapeHtml(note.title)}</h2>
-            <p>${escapeHtml(note.content)}</p>`;
-          container.appendChild(card);
+          container.appendChild(createNoteCard(note));
         });
 
       } catch (error) {
@@ -195,8 +341,64 @@
           <div class="state-message">
             <span>⚠️</span>
             Could not load notes. Make sure the Flask server is running.<br/>
-            <small style="color:#e53e3e;">${error.message}</small>
+            <small style="color:#e53e3e;">${escapeHtml(error.message)}</small>
           </div>`;
+      }
+    }
+
+    // Handle note creation form submission
+    async function handleCreateNote(event) {
+      event.preventDefault();
+
+      const titleInput = document.getElementById("note-title");
+      const contentInput = document.getElementById("note-content");
+      const submitButton = document.getElementById("add-note-btn");
+      const container = document.getElementById("notes-container");
+
+      const title = titleInput.value.trim();
+      const content = contentInput.value.trim();
+
+      // Client-side validation for empty fields
+      if (!title || !content) {
+        showFeedback("Please enter both a title and content for your note.", "error");
+        return;
+      }
+
+      submitButton.disabled = true;
+
+      try {
+        const response = await fetch("/notes", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ title: title, content: content })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || `Server returned status ${response.status}`);
+        }
+
+        // Remove empty or error state message if present before appending
+        const emptyState = container.querySelector(".state-message");
+        if (emptyState) {
+          container.innerHTML = "";
+        }
+
+        // Immediately display the newly created note without refreshing
+        container.appendChild(createNoteCard(data));
+
+        // Clear input fields and show success message
+        titleInput.value = "";
+        contentInput.value = "";
+        showFeedback("Note added successfully!", "success");
+
+      } catch (error) {
+        showFeedback(error.message || "Failed to add note.", "error");
+      } finally {
+        submitButton.disabled = false;
       }
     }
 
@@ -207,8 +409,11 @@
       return div.innerHTML;
     }
 
-    // Load notes when the page is ready
-    document.addEventListener("DOMContentLoaded", loadNotes);
+    // Initialize page when the DOM is ready
+    document.addEventListener("DOMContentLoaded", function () {
+      loadNotes();
+      document.getElementById("note-form").addEventListener("submit", handleCreateNote);
+    });
   </script>
 
 </body>
