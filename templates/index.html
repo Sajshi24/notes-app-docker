@@ -196,6 +196,11 @@
       padding: 0.18rem 0.6rem;
     }
 
+    .note-date {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
     .note-card h2 {
       font-size: 1.05rem;
       font-weight: 650;
@@ -567,6 +572,7 @@
               type="text"
               id="note-title"
               name="title"
+              maxlength="255"
               placeholder="Give your note a clear title..."
               autocomplete="off"
             />
@@ -632,13 +638,35 @@
       element.hidden = false;
     }
 
+    // Format an ISO timestamp into a clean short date/time label
+    function formatNoteDate(isoString) {
+      if (!isoString) {
+        return "";
+      }
+      const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) {
+        return "";
+      }
+      return date.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
     // Build a single note card element
     function createNoteCard(note) {
       const card = document.createElement("article");
       card.className = "note-card";
+      const formattedDate = formatNoteDate(note.created_at);
+      const dateHtml = formattedDate
+        ? `<span class="note-date">${escapeHtml(formattedDate)}</span>`
+        : "";
       card.innerHTML = `
         <div class="note-card-meta">
           <span class="note-id">#${escapeHtml(String(note.id))}</span>
+          ${dateHtml}
         </div>
         <h2>${escapeHtml(note.title)}</h2>
         <p>${escapeHtml(note.content)}</p>`;
@@ -673,11 +701,12 @@
     async function loadNotes() {
       try {
         const response = await fetch("/notes");
+        const data = await response.json();
         if (!response.ok) {
-          throw new Error(`Server returned status ${response.status}`);
+          throw new Error(data.error || `Server returned status ${response.status}`);
         }
 
-        const notes = await response.json();
+        const notes = data;
         notesContainer.innerHTML = "";
 
         const label = notes.length === 1 ? "1 note" : `${notes.length} notes`;
