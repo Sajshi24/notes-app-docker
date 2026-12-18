@@ -1,3 +1,4 @@
+![Notes App CI](https://github.com/Sajshi24/notes-app-docker/actions/workflows/ci.yml/badge.svg)
 # My Notes – Flask & PostgreSQL Docker Compose Application
 
 A clean, responsive Notes Web Application built with Python and Flask, backed by PostgreSQL for persistent storage, tested with `pytest`, linted with `Ruff`, and packaged with a multi-stage Docker build and Docker Compose.
