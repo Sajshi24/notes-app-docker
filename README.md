@@ -1,6 +1,7 @@
+![Notes App CI](https://github.com/Sajshi24/notes-app-docker/actions/workflows/ci.yml/badge.svg)
 # My Notes – Flask & PostgreSQL Docker Compose Application
 
-A clean, responsive Notes Web Application built with Python and Flask, backed by PostgreSQL for persistent storage, and orchestrated with Docker Compose.
+A clean, responsive Notes Web Application built with Python and Flask, backed by PostgreSQL for persistent storage, tested with `pytest`, linted with `Ruff`, and packaged with a multi-stage Docker build and Docker Compose.
 
 > **Upgrade Note:** PostgreSQL is now used instead of the Week 1 in-memory notes list, so notes persist across application and container restarts.
 
@@ -8,21 +9,25 @@ A clean, responsive Notes Web Application built with Python and Flask, backed by
 
 - **Create and retrieve notes** through a responsive Notes dashboard and dedicated full-page note editor.
 - **PostgreSQL-backed persistent storage** using the `psycopg` 3 driver (`psycopg[binary]`).
+- **Input validation** on `POST /notes` rejecting missing, empty, whitespace-only, non-string, malformed JSON, and oversized (`> 255` characters) title payloads.
 - **Automatic table initialization** that creates the `notes` table (`id`, `title`, `content`, `created_at`) on startup if it does not already exist.
 - **Database connection retry logic** on startup (up to 10 attempts, waiting 2 seconds between attempts) so the app waits cleanly for PostgreSQL to become ready.
 - **Database health check endpoint** (`GET /health`) that verifies live PostgreSQL connectivity.
+- **Automated unit tests (`pytest`)** with mocked database calls and **Python linting (`Ruff`)**.
 
 ## Tech Stack
 
 - **Backend:** Python, Flask, psycopg 3 (`psycopg[binary]`)
 - **Database:** PostgreSQL (`postgres:16-alpine`)
 - **Frontend:** HTML5, CSS3, JavaScript (`fetch` API)
-- **Containers & Tooling:** Docker, Docker Compose, Git, GitHub
+- **Testing & Quality:** pytest, Ruff
+- **Containers & Tooling:** Docker (multi-stage build), Docker Compose, Git, GitHub
 
 ## Prerequisites
 
 - **Docker Engine** or **Docker Desktop** (includes Docker Compose)
 - **Git**
+- **Python 3.12** and `pip` (for running tests and linting locally)
 
 ## Setup Instructions (Docker Compose)
 
@@ -107,15 +112,62 @@ Stop and remove containers (while keeping stored database data):
 docker compose down
 ```
 
+## Automated Testing & Linting (Local Development)
+
+Production dependencies live in `requirements.txt`, while development tools (`pytest` and `ruff`) are separated into `requirements-dev.txt` so they are never bundled into the production Docker image.
+
+1. **Create and activate a virtual environment:**
+
+On Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+On macOS / Linux:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+2. **Install development dependencies:**
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+3. **Run Ruff linting:**
+
+```bash
+ruff check .
+```
+
+4. **Run pytest automated tests:**
+
+```bash
+pytest -v
+```
+
+All tests in `tests/` use Flask's test client with mocked database functions, so they run fast and do not require a running PostgreSQL server.
+
 ## Architecture Overview
 
 The application runs as two connected services defined in `docker-compose.yaml`:
 
-- **`app` service (`notes-app`):** Built from the project's existing `Dockerfile` (`python:3.12-slim`), running the Flask server on port `8000`. It waits for `db` to pass its health check and connects to PostgreSQL using the Compose service hostname **`db`** via `DATABASE_URL` (`postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}`).
+- **`app` service (`notes-app`):** Built from the project's multi-stage `Dockerfile` (`python:3.12-slim`), running the Flask server on port `8000`. It waits for `db` to pass its health check and connects to PostgreSQL using the Compose service hostname **`db`** via `DATABASE_URL` (`postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}`).
 - **`db` service (`notes-db`):** Uses the official **`postgres:16-alpine`** image, receives `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` from environment variables, and runs a `pg_isready` health check.
 - **`postgres_data` named volume:** Mounted at `/var/lib/postgresql/data` inside the `db` container so database records are stored outside the container lifecycle.
 
 Database credentials are supplied strictly through environment variables (`DATABASE_URL` for Flask and `POSTGRES_*` for PostgreSQL) rather than being hardcoded in Python source files.
+
+### Multi-Stage Dockerfile
+
+The `Dockerfile` uses two `python:3.12-slim` stages to keep the final container image small and free of development tools:
+
+1. **Builder stage (`builder`):** Installs only the production dependencies from `requirements.txt` into an isolated virtual environment (`/opt/venv`).
+2. **Runtime stage (`runtime`):** Copies `/opt/venv` and only the runtime application files (`app.py`, `db.py`, and `templates/`) into a clean image, exposing port `8000` and running `python app.py`. Test files (`tests/`), `pytest`, `Ruff`, `requirements-dev.txt`, and `pyproject.toml` are excluded from the final image.
 
 ## Data Persistence
 
@@ -172,6 +224,6 @@ docker build -t devdeploy .
 
 ---
 
-Built as part of the **SkillMe DevOps Internship – Week 1 & Week 2**.
+Built as part of the **SkillMe DevOps Internship – Week 1, Week 2 & Week 3**.
 
 **GitHub Repository:** https://github.com/Sajshi24/notes-app-docker

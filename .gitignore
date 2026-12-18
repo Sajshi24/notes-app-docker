@@ -2,6 +2,10 @@
 __pycache__/
 *.py[cod]
 
+# Test and linter caches
+.pytest_cache/
+.ruff_cache/
+
 # Virtual environments
 .venv/
 venv/

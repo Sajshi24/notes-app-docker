@@ -32,27 +32,41 @@ def get_notes():
         return jsonify({"error": "Failed to retrieve notes from the database."}), 500
 
 
+def _validate_note_payload(data):
+    """Validate and normalize the incoming JSON payload for creating a note."""
+    if not isinstance(data, dict):
+        return None, None, "Request body must be a valid JSON object."
+
+    title = data.get("title")
+    if title is None:
+        return None, None, "Note title is required."
+    if not isinstance(title, str):
+        return None, None, "Note title must be a string."
+    cleaned_title = title.strip()
+    if not cleaned_title:
+        return None, None, "Note title cannot be empty."
+    if len(cleaned_title) > 255:
+        return None, None, "Note title must be 255 characters or fewer."
+
+    content = data.get("content")
+    if content is None:
+        return None, None, "Note content is required."
+    if not isinstance(content, str):
+        return None, None, "Note content must be a string."
+    cleaned_content = content.strip()
+    if not cleaned_content:
+        return None, None, "Note content cannot be empty."
+
+    return cleaned_title, cleaned_content, None
+
+
 @app.route("/notes", methods=["POST"])
 def create_note():
     """Validate JSON input, insert a new note into PostgreSQL, and return it."""
     data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return jsonify({"error": "Request body must be valid JSON."}), 400
-
-    title = data.get("title")
-    content = data.get("content")
-
-    if not isinstance(title, str) or not title.strip():
-        return jsonify({"error": "Note title is required and cannot be empty."}), 400
-
-    cleaned_title = title.strip()
-    if len(cleaned_title) > 255:
-        return jsonify({"error": "Note title must be 255 characters or fewer."}), 400
-
-    if not isinstance(content, str) or not content.strip():
-        return jsonify({"error": "Note content is required and cannot be empty."}), 400
-
-    cleaned_content = content.strip()
+    cleaned_title, cleaned_content, error_message = _validate_note_payload(data)
+    if error_message is not None:
+        return jsonify({"error": error_message}), 400
 
     try:
         new_note = insert_note(cleaned_title, cleaned_content)
