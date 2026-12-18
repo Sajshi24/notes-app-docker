@@ -111,3 +111,7 @@ def test_create_note_rejects_malformed_json(client):
     assert response.status_code == 400
     assert "error" in response.get_json()
     mock_insert.assert_not_called()
+
+
+def test_ci_demo_failure():
+    assert 1 == 2
